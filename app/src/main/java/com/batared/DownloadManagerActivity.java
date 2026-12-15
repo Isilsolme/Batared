@@ -50,11 +50,8 @@
 /* 52 */            super.onCreate(bundle);
 /* 53 */            AppLog.init(getApplicationContext());
 /* 54 */            AppLog.i("Download", "open download manager");
-                    /* 2.1.8：和 2.0.1 之前一样，下载页跟着网页的深浅色走。
-                       优先用主界面传来的网页主题，拿不到才退回系统深浅色。 */
-                    this.darkMode = getIntent().hasExtra(EXTRA_DARK_MODE)
-                            ? getIntent().getBooleanExtra(EXTRA_DARK_MODE, false)
-                            : MainActivity.currentDarkMode(this);
+                    /* 2.1.10：同设置页，现算有效深浅色，不读过期的 extra。 */
+                    this.darkMode = MainActivity.currentDarkMode(this);
                     this.brandColor = ThemeColor.getPrimary(this);
 /* 56 */            this.pageBackground = this.darkMode ? Color.rgb(10, 10, 10) : -1;
 /* 57 */            int i = this.darkMode ? 26 : 247;

@@ -1,5 +1,5 @@
 /*
- * Batared Boost (2.1.9)
+ * Batared Boost (2.1.10)
  *
  * 页面级增强，全部在网页里完成，原生只负责落盘、剪贴板与弹窗：
  *   1. 纯净阅读：剥掉评论 / 推荐 / 底栏，只留正文与图片
@@ -23,7 +23,7 @@
         }
         return;
     }
-    window.__bataredBoostVersion = '2.1.9';
+    window.__bataredBoostVersion = '2.1.10';
 
     var cfg = window.__bataredBoostConfig || {};
 

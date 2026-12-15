@@ -1,3 +1,48 @@
+显示版本：2.1.10
+安装版本码：232
+源码基线：Batared 1.7.19 (117)
+本版源码起点：2.1.9 (231)
+包名：com.batared / com.batared.coexist
+构建日期：2026-12-15
+
+本版变化（2.1.10，相对 2.1.9）：修复深色模式跟随系统无效、总是浅色。
+
+【根因】
+D1 Manifest 把应用主题写死为 Theme.DeviceDefault.Light.NoActionBar。
+   Android WebView 按应用主题的 android:isLightTheme 设置网页的
+   prefers-color-scheme，浅色主题下网页永远收到 light；小红书网页
+   xhs-pc-theme=system 时正是按该媒体查询决定是否挂 html[dark]，
+   所以系统切深色也始终是浅色。
+D2 MainActivity 的 configChanges 没声明 uiMode，系统切换深浅色会
+   重建 Activity、丢 WebView 页面；且网页回调 false 时会把原生壳
+   刷回浅色，覆盖启动时按系统打的底。
+D3 设置页 / 下载页读打开时传来的 extra_dark_mode，系统在页面停留
+   期间切换后该值过期。
+
+【修复】
+F1 新增 values / values-night 两份同名 Theme.Batared：浅色
+   isLightTheme=true、夜间 isLightTheme=false，Manifest 改用它。
+F2 MainActivity 声明 uiMode 配置变化，新增 onConfigurationChanged
+   与 onResume 同步：有效主题 = 系统深色 || 网页明确深色，
+   切换不重建、不丢页面。
+F3 设置页 / 下载页每次创建现算 currentDarkMode()，不再读过期 extra。
+F4 注入 CSS 补 html.batared-dark 选择器与 color-scheme，
+   网页主题探测补 data-theme。
+
+【构建验证】2026-12-15，云端手动工具链（Temurin JDK 17 +
+Android SDK platform 34 / build-tools 34.0.0，aapt2+javac+d8+
+zipalign+apksigner；Gradle daemon 的回环 TCP 被沙箱拦截，
+未走 Gradle）。coexist 与 standard 两个 debug 包均构建成功，
+apksigner verify 通过（v2/v3），aapt2 badging 为 2.1.10/232，
+资源表含 (night) 与 (night-v29) 的 Theme.Batared
+（isLightTheme=false），Manifest configChanges 含 uiMode，
+注入 JS 全部通过 node --check。debug 签名，不能覆盖官方包，
+coexist 包可与原版并存测试。真机深浅切换待实测。
+coexist  SHA-256 da40245b736583141a8dae938fd9a8b1c5a2e4b3335c27217217a4e5c61966b7
+standard SHA-256 08627829406f1f05bd4aa06112dc9962aab5759582560160145a532b7e5c0e55
+
+---
+
 显示版本：2.1.9
 安装版本码：231
 源码基线：Batared 1.7.19 (117)

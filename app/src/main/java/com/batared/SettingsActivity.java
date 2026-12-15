@@ -55,7 +55,7 @@
                 private static final String ALIPAY_PACKAGE = "com.eg.android.AlipayGphone";
                 private static final String ALIPAY_QR_URL = "https://qr.alipay.com/fkx11954raq5fqdad2rh489";
                 private static final int BRAND_COLOR = Color.rgb(255, 36, 66);
-                private static final int DISPLAY_BUILD_NUMBER = 231;
+                private static final int DISPLAY_BUILD_NUMBER = 232;
                 private static final int SECRET_TAP_COUNT = 7;
                 private static final long SECRET_TAP_WINDOW_MS = 1200;
                 public static final String EXTRA_DARK_MODE = "extra_dark_mode";
@@ -99,11 +99,10 @@
 /* 72 */            super.onCreate(bundle);
 /* 73 */            AppLog.init(getApplicationContext());
 /* 74 */            AppLog.i("Settings", "open settings");
-                    /* 2.1.8：和 2.0.1 之前一样，设置页跟着网页的深浅色走。
-                       优先用主界面传来的网页主题，拿不到才退回系统深浅色。 */
-                    this.darkMode = getIntent().hasExtra(EXTRA_DARK_MODE)
-                            ? getIntent().getBooleanExtra(EXTRA_DARK_MODE, false)
-                            : MainActivity.currentDarkMode(this);
+                    /* 2.1.10：每次创建都现算有效深浅色（系统 || 网页）。
+                       系统在设置页停留期间切换会重建本页，若还读打开时
+                       传来的 extra，就会拿到过期值、看起来像没跟随系统。 */
+                    this.darkMode = MainActivity.currentDarkMode(this);
 /* 76 */            this.pageBackground = this.darkMode ? Color.rgb(10, 10, 10) : -1;
 /* 77 */            int i = this.darkMode ? 26 : 247;
                     this.cardBackground = Color.rgb(i, i, i);

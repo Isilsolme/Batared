@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      2.1.10：不要再把应用主题写死成 Light。
+      WebView 会按当前应用主题的 android:isLightTheme 设置网页的
+      prefers-color-scheme；values / values-night 两份同名主题让系统
+      深色模式能真正传到小红书网页（其 xhs-pc-theme=system 时按媒体查询切换）。
+    -->
+    <style name="Theme.Batared" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:isLightTheme">true</item>
+        <item name="android:windowBackground">#FFFFFF</item>
+    </style>
+</resources>

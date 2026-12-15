@@ -94,8 +94,8 @@
                             == android.content.res.Configuration.UI_MODE_NIGHT_YES;
                 }
 
-                /* 2.1.8：深浅色没有手动选项，主界面跟网页主题走（网页 onThemeChanged 驱动）。
-                   这里保留系统深浅色作为「主界面还没起来」时的兜底值。 */
+                /* 2.1.10：深浅色没有手动选项。有效主题 = 系统深色 || 网页明确深色，
+                   合成在 MainActivity.syncEffectiveTheme()；这里只提供系统这一路。 */
                 public static boolean isNightMode(Context context) {
                     return isSystemNight(context);
                 }
