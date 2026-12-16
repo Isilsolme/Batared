@@ -1344,13 +1344,11 @@
             return img ? (img.currentSrc || img.src || '') : '';
         }
 
-        function clickToolbarButton(kind) {
+        /* 站点工具栏里缩放百分比右侧第二个按钮是四角全屏/适配 */
+        function clickToolbarFullscreen() {
             var size = document.querySelector('.preview-toolbar-size-num');
-            if (!size) {
-                return false;
-            }
-            var btn = kind === 'zoom-in'
-                ? size.nextElementSibling : size.previousElementSibling;
+            var zoomIn = size && size.nextElementSibling;
+            var btn = zoomIn && zoomIn.nextElementSibling;
             if (btn) {
                 btn.click();
                 return true;
@@ -1369,7 +1367,7 @@
             closeSheet();
             var b = bridge();
             var actions = [
-                { icon: '\u2B07', label: '下载图片', run: function () {
+                { icon: '\u2193', label: '下载图片', run: function () {
                     var src = currentImage();
                     if (src && b && b.downloadMedia) {
                         b.downloadMedia(src, 'Batared图片.jpg', 'image/jpeg');
@@ -1377,7 +1375,11 @@
                         window.__bataredFloatingDownload();
                     }
                 } },
-                { icon: '\uD83D\uDD17', label: '复制链接', run: function () {
+                { svg: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"'
+                        + ' stroke="currentColor" stroke-width="1.8">'
+                        + '<rect x="9" y="9" width="11" height="11" rx="2"/>'
+                        + '<path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+                  label: '复制链接', run: function () {
                     if (b && b.copyText) {
                         b.copyText(location.href);
                     }
@@ -1387,20 +1389,8 @@
                         b.share(document.title || '', '', location.href);
                     }
                 } },
-                { icon: '\u2715', label: '关闭看图', run: function () {
-                    document.dispatchEvent(new KeyboardEvent('keydown',
-                            { key: 'Escape', bubbles: true }));
-                    var close = modal.querySelector(
-                            '[class*="close"], .preview-close');
-                    if (close) {
-                        close.click();
-                    }
-                } },
-                { icon: '\uFF0B', label: '放大', keep: true, run: function () {
-                    clickToolbarButton('zoom-in');
-                } },
-                { icon: '\uFF0D', label: '缩小', keep: true, run: function () {
-                    clickToolbarButton('zoom-out');
+                { icon: '\u26F6', label: '全屏查看', run: function () {
+                    clickToolbarFullscreen();
                 } }
             ];
             var backdrop = document.createElement('div');
@@ -1417,7 +1407,11 @@
                 btn.className = 'batared-sheet-btn';
                 var icon = document.createElement('span');
                 icon.className = 'batared-sheet-icon';
-                icon.textContent = action.icon;
+                if (action.svg) {
+                    icon.innerHTML = action.svg;
+                } else {
+                    icon.textContent = action.icon;
+                }
                 var label = document.createElement('span');
                 label.textContent = action.label;
                 btn.appendChild(icon);
