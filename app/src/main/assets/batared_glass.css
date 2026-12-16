@@ -501,12 +501,15 @@ html.batared-scroll-header-hidden
   animation: batared-mask-enter 0.26s ease-out both;
 }
 
+/* 注意：瀑布流卡片靠 transform 定位，给 transform 加 transition 会让
+   图片加载/列高重算时的重排被动画化，首页看起来一闪一闪。
+   按压反馈改用独立的 scale 属性，与定位 transform 互不干扰。 */
 section.note-item {
-  transition: transform 0.15s ease-out;
+  transition: scale 0.15s ease-out;
 }
 
 section.note-item:active {
-  transform: scale(0.975);
+  scale: 0.975;
 }
 
 @media (prefers-reduced-motion: reduce) {
