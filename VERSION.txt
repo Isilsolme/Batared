@@ -24,12 +24,16 @@ MainActivity 冷启动 pendingDeepLinkUrl 优先于恢复状态/首页，
 （只有它带 xsec_token），无 open_url 时按 item/user 拼网页地址。
 页内跳 xhsdiscover 不再吞掉，解析后在当前 WebView 打开。
 
+【主题图标】新增 ic_launcher_monochrome 矢量单色层（地瓜+叶子剪影，
+条纹镂空），自适应图标声明 <monochrome>，Android 13+ 桌面开启
+「主题图标」后按壁纸动态取色染色；普通模式仍是原彩色图标。
+
 【构建验证】2026-12-16，手动工具链（aapt2+javac+d8+zipalign+
 apksigner）coexist/standard 均构建成功，apksigner verify 通过，
 badging 2.1.11/233，Manifest 含两组 VIEW intent-filter。
 真机菜单点按与外部链接打开待实测。
-coexist  SHA-256 d4a71044de07c413aff45b568397d5b55ba92b879b2bb76b8bfce7ce0f1c80b5
-standard SHA-256 1d01de3d731a620b09e5eee3cc84cec58b00f24d6ce093a387b4ab2ba73298a5
+coexist  SHA-256 e58c22e7c8fee0211c26e5c1dd606063430be8d71c39bf20583e041c8e83fe31
+standard SHA-256 a484d73f1ad83605a627437fd2ea98fe20d00ca76366f784a6fc0c562a2cecea
 
 ---
 
