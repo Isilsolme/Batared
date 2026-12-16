@@ -1,5 +1,5 @@
 /*
- * Batared Boost (2.1.10)
+ * Batared Boost (2.1.11)
  *
  * 页面级增强，全部在网页里完成，原生只负责落盘、剪贴板与弹窗：
  *   1. 纯净阅读：剥掉评论 / 推荐 / 底栏，只留正文与图片
@@ -23,7 +23,7 @@
         }
         return;
     }
-    window.__bataredBoostVersion = '2.1.10';
+    window.__bataredBoostVersion = '2.1.11';
 
     var cfg = window.__bataredBoostConfig || {};
 
@@ -412,6 +412,127 @@
         }, true);
         document.addEventListener('touchcancel', function () {
             seekState = null;
+        }, true);
+    }
+
+    /* ================= 视频倍速 / 分辨率菜单 ================= */
+
+    /* 2.1.11：桌面 UA 下 xgplayer 把倍速/分辨率菜单挂在 hover 上
+       （mouseenter .name 才给播放器根节点加 *-active，ul 才 display:block；
+       只有 UA 被判为 mobile 时才切成 click 模式）。触摸点按在 WebView 里
+       不保证合成 mouseenter，表现就是「点了菜单弹不出来」。
+       这里把点按翻译成 hover：点控件名开关菜单（补发 mouseenter/mouseover
+       并自己维护 active class），点菜单项放行给播放器处理后关菜单，
+       点其它地方关菜单。CSS 侧在 batared_glass.css 里给
+       .batared-menu-open 兜底强制显示 ul。 */
+    var MENU_CONTROLS = [
+        { selector: '.xgplayer-playbackrate', activeClass: 'xgplayer-playbackrate-active' },
+        { selector: '.xgplayer-definition', activeClass: 'xgplayer-definition-active' },
+        { selector: '.xgplayer-bitrate', activeClass: 'xgplayer-bitrate-active' }
+    ];
+
+    function menuControlOf(target) {
+        if (!target || !target.closest) {
+            return null;
+        }
+        for (var i = 0; i < MENU_CONTROLS.length; i++) {
+            var node = target.closest(MENU_CONTROLS[i].selector);
+            if (node) {
+                return { node: node, activeClass: MENU_CONTROLS[i].activeClass };
+            }
+        }
+        return null;
+    }
+
+    function closePlayerMenus(except) {
+        qa('.batared-menu-open').forEach(function (node) {
+            if (node !== except) {
+                node.classList.remove('batared-menu-open');
+            }
+        });
+        qa('.xgplayer').forEach(function (root) {
+            MENU_CONTROLS.forEach(function (item) {
+                if (!except || !root.contains(except)
+                        || !except.classList.contains('batared-menu-open')) {
+                    root.classList.remove(item.activeClass);
+                }
+            });
+        });
+    }
+
+    function fireHover(node) {
+        if (!node) {
+            return;
+        }
+        ['mouseover', 'mouseenter', 'mousemove'].forEach(function (type) {
+            try {
+                node.dispatchEvent(new MouseEvent(type, {
+                    bubbles: type !== 'mouseenter',
+                    cancelable: true,
+                    view: window
+                }));
+            } catch (e) {
+            }
+        });
+    }
+
+    function installPlayerMenuTap() {
+        if (window.__bataredMenuTapInstalled) {
+            return;
+        }
+        window.__bataredMenuTapInstalled = true;
+        var tapStart = null;
+        document.addEventListener('touchstart', function (event) {
+            if (event.touches.length === 1) {
+                tapStart = {
+                    x: event.touches[0].clientX,
+                    y: event.touches[0].clientY,
+                    at: Date.now()
+                };
+            } else {
+                tapStart = null;
+            }
+        }, true);
+        document.addEventListener('touchend', function (event) {
+            if (!tapStart || !event.changedTouches.length) {
+                return;
+            }
+            var touch = event.changedTouches[0];
+            var isTap = Date.now() - tapStart.at < 600
+                && Math.abs(touch.clientX - tapStart.x) < 12
+                && Math.abs(touch.clientY - tapStart.y) < 12;
+            tapStart = null;
+            if (!isTap) {
+                return;
+            }
+            var hit = menuControlOf(event.target);
+            if (!hit) {
+                closePlayerMenus(null);
+                return;
+            }
+            var target = event.target;
+            if (target && target.tagName
+                    && target.tagName.toLowerCase() === 'li') {
+                /* 菜单项：放行，播放器自己的 touchend/click 处理选择，随后关菜单 */
+                setTimeout(function () { closePlayerMenus(null); }, 80);
+                return;
+            }
+            /* 点控件名：开关菜单，并阻止合成 click 把菜单又关掉/触发播放暂停 */
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+            var opening = !hit.node.classList.contains('batared-menu-open');
+            closePlayerMenus(null);
+            if (opening) {
+                hit.node.classList.add('batared-menu-open');
+                var root = hit.node.closest ? hit.node.closest('.xgplayer') : null;
+                if (root) {
+                    root.classList.add(hit.activeClass);
+                }
+                fireHover(hit.node.querySelector('.name') || hit.node);
+                fireHover(hit.node);
+                log('player menu open ' + hit.activeClass);
+            }
         }, true);
     }
 
@@ -1145,6 +1266,8 @@
 
     /* 2.1.4：一次挂好，页面内跳转不用重挂 */
     installVideoSeek();
+    /* 2.1.11：倍速/分辨率菜单点按开关，同样一次挂好 */
+    installPlayerMenuTap();
 
     setInterval(function () {
         tick(false);

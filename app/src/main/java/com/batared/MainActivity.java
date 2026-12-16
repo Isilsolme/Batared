@@ -230,6 +230,8 @@
                 private boolean initialLoad = true;
                 private boolean mainFrameError = false;
                 private boolean clipboardLinkCheckScheduled;
+                /* 2.1.11：外部链接（https / xhsdiscover://）解析出的待打开网页地址 */
+                private String pendingDeepLinkUrl;
                 private boolean hideBottomBarOnScroll = true;
                 private Tab selectedTab = Tab.HOME;
                 /* 2.0.2 底栏独立：记录每条历史属于哪个栏目，返回时据此判断是否跨栏 */
@@ -313,6 +315,9 @@
                        onThemeChanged 再把 webDarkMode 打开。两者取或，
                        避免系统已是深色、网页回调 false 时又被刷回浅色。 */
                     applyTheme(AppSettings.isNightMode(this));
+                    /* 2.1.11：冷启动若由外部链接拉起，先记下目标页，
+                       startWebExperience 里优先于恢复状态/首页加载 */
+                    this.pendingDeepLinkUrl = resolveDeepLink(getIntent());
 /* 205 */           configureWebView();
                     this.appliedBrandColor = this.brandColor;
                     this.appliedLogoMode = AppSettings.getTopLogoMode(this);
@@ -486,13 +491,124 @@
 
                 /* JADX INFO: Access modifiers changed from: private */
 /* 269 */       public void startWebExperience(Bundle bundle) {
-/* 270 */           if (bundle != null && this.webView.restoreState(bundle) != null) {
+                    if (this.pendingDeepLinkUrl != null) {
+                        String target = this.pendingDeepLinkUrl;
+                        this.pendingDeepLinkUrl = null;
+                        AppLog.i("DeepLink", "cold start open=" + AppLog.safeUrl(target));
+                        setSelectedTab(Tab.HOME);
+                        this.webView.loadUrl(target);
+                    } else if (bundle != null && this.webView.restoreState(bundle) != null) {
 /* 271 */               this.initialLoad = false;
 /* 272 */               this.loadingOverlay.setVisibility(8);
                     } else {
 /* 274 */               this.webView.loadUrl("https://www.xiaohongshu.com/explore");
                     }
                     scheduleClipboardLinkCheck();
+                }
+
+                /* 2.1.11：singleTask 热启动时外部链接走 onNewIntent */
+                @Override
+                protected void onNewIntent(Intent intent) {
+                    super.onNewIntent(intent);
+                    setIntent(intent);
+                    String target = resolveDeepLink(intent);
+                    if (target == null) {
+                        return;
+                    }
+                    AppLog.i("DeepLink", "warm start open=" + AppLog.safeUrl(target));
+                    if (!hasAcceptedAgreement() || this.webView == null) {
+                        this.pendingDeepLinkUrl = target;
+                        return;
+                    }
+                    setSelectedTab(Tab.HOME);
+                    this.webView.loadUrl(target);
+                }
+
+                /**
+                 * 2.1.11：把外部链接解析成可直接 loadUrl 的网页地址。
+                 * https://www.xiaohongshu.com/... 原样打开（http 升 https）；
+                 * xhsdiscover://item/<id>?...&open_url=<编码后的 /discovery/item/<id>?...&xsec_token=...>
+                 * 优先取 open_url（只有它带 xsec_token），没有时按 item/user 路径拼网页地址，
+                 * 并保留原 query 里的 xsec_token 等参数。
+                 */
+                private String resolveDeepLink(Intent intent) {
+                    if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) {
+                        return null;
+                    }
+                    return resolveDeepLinkUri(intent.getData());
+                }
+
+                private String resolveDeepLinkUri(Uri uri) {
+                    if (uri == null || uri.getScheme() == null) {
+                        return null;
+                    }
+                    String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+                    if ("http".equals(scheme) || "https".equals(scheme)) {
+                        String host = uri.getHost();
+                        if (host == null || !isInternalHost(host)) {
+                            return null;
+                        }
+                        String url = uri.toString();
+                        return url.startsWith("http://")
+                                ? "https://" + url.substring("http://".length()) : url;
+                    }
+                    if (!"xhsdiscover".equals(scheme) && !"xhsapp".equals(scheme)
+                            && !"xiaohongshu".equals(scheme)) {
+                        return null;
+                    }
+                    String openUrl = uri.getQueryParameter("open_url");
+                    if (openUrl != null && !openUrl.isEmpty()) {
+                        /* getQueryParameter 已做一次 URL 解码，不要再 decode，
+                           否则 xsec_token 里的 %xx 会被二次解码弄坏 */
+                        String decoded = openUrl;
+                        if (decoded.startsWith("/")) {
+                            return "https://www.xiaohongshu.com" + decoded;
+                        }
+                        Uri inner = Uri.parse(decoded);
+                        String innerHost = inner.getHost();
+                        if (innerHost != null && isInternalHost(innerHost)) {
+                            return decoded.startsWith("http://")
+                                    ? "https://" + decoded.substring("http://".length())
+                                    : decoded;
+                        }
+                    }
+                    List<String> segments = uri.getPathSegments();
+                    String host = uri.getHost();
+                    String id = null;
+                    String kind = host;
+                    if (segments != null && !segments.isEmpty()) {
+                        if ("item".equals(host) || "explore".equals(host)
+                                || "discovery".equals(host)) {
+                            id = segments.get(segments.size() - 1);
+                            kind = "item";
+                        } else if ("user".equals(host)) {
+                            id = segments.get(segments.size() - 1);
+                            kind = "user";
+                        } else if (segments.size() >= 2
+                                && ("item".equals(segments.get(0))
+                                || "explore".equals(segments.get(0)))) {
+                            id = segments.get(1);
+                            kind = "item";
+                        }
+                    }
+                    if (id == null || id.isEmpty()) {
+                        return "https://www.xiaohongshu.com/explore";
+                    }
+                    StringBuilder url = new StringBuilder("https://www.xiaohongshu.com");
+                    if ("user".equals(kind)) {
+                        url.append("/user/profile/").append(Uri.encode(id));
+                    } else {
+                        url.append("/explore/").append(Uri.encode(id));
+                    }
+                    String token = uri.getQueryParameter("xsec_token");
+                    if (token != null && !token.isEmpty()) {
+                        url.append("?xsec_token=").append(Uri.encode(token));
+                        String source = uri.getQueryParameter("xsec_source");
+                        if (source != null && !source.isEmpty()) {
+                            url.append("&xsec_source=").append(Uri.encode(source));
+                        }
+                    }
+                    return url.toString();
                 }
 
                 private void scheduleClipboardLinkCheck() {
@@ -3243,7 +3359,16 @@
 /* 2770 */          if ("about".equalsIgnoreCase(scheme) || "data".equalsIgnoreCase(scheme) || "blob".equalsIgnoreCase(scheme) || "javascript".equalsIgnoreCase(scheme)) {
 /* 2756 */              return false;
                     }
-/* 2776 */          if ("xhsdiscover".equalsIgnoreCase(scheme) || "xhsapp".equalsIgnoreCase(scheme) || "xiaohongshu".equalsIgnoreCase(scheme) || !"intent".equalsIgnoreCase(scheme)) {
+/* 2776 */          if ("xhsdiscover".equalsIgnoreCase(scheme) || "xhsapp".equalsIgnoreCase(scheme) || "xiaohongshu".equalsIgnoreCase(scheme)) {
+                        /* 2.1.11：页内跳 App scheme 不再吞掉，解析成网页地址在当前 WebView 打开 */
+                        String target = resolveDeepLinkUri(uri);
+                        if (target != null && this.webView != null) {
+                            AppLog.i("DeepLink", "in-page open=" + AppLog.safeUrl(target));
+                            this.webView.loadUrl(target);
+                        }
+                        return true;
+                    }
+                    if (!"intent".equalsIgnoreCase(scheme)) {
                         return true;
                     }
                     try {

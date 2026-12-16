@@ -40,6 +40,28 @@
                             <action android:name="android.intent.action.MAIN"/>
                             <category android:name="android.intent.category.LAUNCHER"/>
                         </intent-filter>
+                        <!-- 2.1.11：外部 https 小红书链接（笔记/主页等）可选 Batared 打开。
+                             无 assetlinks 校验，不做 autoVerify，由系统弹选择框。 -->
+                        <intent-filter>
+                            <action android:name="android.intent.action.VIEW"/>
+                            <category android:name="android.intent.category.DEFAULT"/>
+                            <category android:name="android.intent.category.BROWSABLE"/>
+                            <data android:scheme="https"/>
+                            <data android:scheme="http"/>
+                            <data android:host="www.xiaohongshu.com"/>
+                            <data android:host="xiaohongshu.com"/>
+                            <data android:host="xhslink.com"/>
+                            <data android:host="xhslink.cn"/>
+                        </intent-filter>
+                        <!-- 2.1.11：xhsdiscover:// 等 App scheme，open_url 参数里带网页路径 -->
+                        <intent-filter>
+                            <action android:name="android.intent.action.VIEW"/>
+                            <category android:name="android.intent.category.DEFAULT"/>
+                            <category android:name="android.intent.category.BROWSABLE"/>
+                            <data android:scheme="xhsdiscover"/>
+                            <data android:scheme="xhsapp"/>
+                            <data android:scheme="xiaohongshu"/>
+                        </intent-filter>
                     </activity>
                     <activity
                         android:theme="@style/Theme.Batared"

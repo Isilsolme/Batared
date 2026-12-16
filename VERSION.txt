@@ -1,3 +1,38 @@
+显示版本：2.1.11
+安装版本码：233
+源码基线：Batared 1.7.19 (117)
+本版源码起点：2.1.10 (232)
+包名：com.batared / com.batared.coexist
+构建日期：2026-12-16
+
+本版变化（2.1.11，相对 2.1.10）：修 issue #1 剩余两项。
+
+【视频倍速/分辨率菜单】
+桌面 UA 下 xgplayer 把倍速/分辨率菜单挂在 hover 上（mouseenter 才加
+*-active 显示 ul，只有 UA 判为 mobile 才切 click 模式），触摸点按
+不保证合成 mouseenter，表现就是点了菜单弹不出来。batared_boost.js
+新增点按翻译：点控件名开关菜单（补发 mouseenter/mouseover 并维护
+active class），点菜单项放行后关菜单，点其它地方关菜单；
+batared_glass.css 给 .batared-menu-open 兜底强制显示 ul。
+
+【URL scheme】
+Manifest 新增 VIEW/BROWSABLE intent-filter：https/http 的
+www.xiaohongshu.com、xiaohongshu.com、xhslink.com、xhslink.cn，
+以及 xhsdiscover://、xhsapp://、xiaohongshu://。
+MainActivity 冷启动 pendingDeepLinkUrl 优先于恢复状态/首页，
+热启动 onNewIntent 直接打开；xhsdiscover 优先取 open_url
+（只有它带 xsec_token），无 open_url 时按 item/user 拼网页地址。
+页内跳 xhsdiscover 不再吞掉，解析后在当前 WebView 打开。
+
+【构建验证】2026-12-16，手动工具链（aapt2+javac+d8+zipalign+
+apksigner）coexist/standard 均构建成功，apksigner verify 通过，
+badging 2.1.11/233，Manifest 含两组 VIEW intent-filter。
+真机菜单点按与外部链接打开待实测。
+coexist  SHA-256 d4a71044de07c413aff45b568397d5b55ba92b879b2bb76b8bfce7ce0f1c80b5
+standard SHA-256 1d01de3d731a620b09e5eee3cc84cec58b00f24d6ce093a387b4ab2ba73298a5
+
+---
+
 显示版本：2.1.10
 安装版本码：232
 源码基线：Batared 1.7.19 (117)

@@ -461,3 +461,13 @@ html.batared-scroll-header-hidden
     border-radius: 0 0 16px 16px !important;
   }
 }
+
+/* 2.1.11：视频倍速/分辨率菜单。桌面 UA 下 xgplayer 靠 hover 显示 ul，
+   触摸点按由 batared_boost.js 给控件加 .batared-menu-open，
+   这里兜底强制显示，避免播放器皮肤的 display:none 把菜单吞掉。 */
+.xgplayer-playbackrate.batared-menu-open ul,
+.xgplayer-definition.batared-menu-open ul,
+.xgplayer-bitrate.batared-menu-open ul,
+.xgplayer-bitrate.batared-menu-open .xgplayer-bitrate-list {
+  display: block !important;
+}
