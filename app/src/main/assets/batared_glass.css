@@ -521,3 +521,50 @@ section.note-item:active {
     transition: none;
   }
 }
+
+/* 2.1.11：看图接近 App 体验：纯黑底（去掉灰色毛玻璃），
+   底部工具栏缩小到一屏内完整显示，默认隐藏、长按图片才出现
+   （显隐 class 由 batared_boost.js 长按切换）。 */
+.preview-modal {
+  background: #000 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.preview-toolbar {
+  max-width: 96vw !important;
+  box-sizing: border-box !important;
+  padding: 6px 8px !important;
+  bottom: 16px !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease-out;
+}
+
+.preview-modal.batared-toolbar-show .preview-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.preview-toolbar-btn {
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 16px !important;
+  flex-shrink: 0;
+}
+
+.preview-toolbar-divider {
+  margin: 0 4px !important;
+  height: 26px !important;
+}
+
+.preview-toolbar-pager-num {
+  padding: 0 4px !important;
+  font-size: 13px !important;
+}
+
+.preview-toolbar-size-num {
+  width: 38px !important;
+  padding: 0 2px !important;
+  font-size: 13px !important;
+}

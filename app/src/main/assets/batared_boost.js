@@ -1330,6 +1330,56 @@
         start();
     })();
 
+    /* 2.1.11：看图工具栏长按显隐。工具栏默认隐藏（CSS），
+       在图片上长按 400ms 显示，轻点图片隐藏；点工具栏本身不处理。 */
+    (function installPreviewToolbar() {
+        if (window.__bataredPreviewToolbarInstalled) {
+            return;
+        }
+        window.__bataredPreviewToolbarInstalled = true;
+        var timer = null;
+        var startX = 0;
+        var startY = 0;
+        document.addEventListener('touchstart', function (event) {
+            var modal = event.target && event.target.closest
+                ? event.target.closest('.preview-modal') : null;
+            if (!modal || event.touches.length !== 1
+                    || event.target.closest('.preview-toolbar')) {
+                return;
+            }
+            startX = event.touches[0].clientX;
+            startY = event.touches[0].clientY;
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                modal.classList.add('batared-toolbar-show');
+                log('preview toolbar show (long press)');
+            }, 400);
+        }, true);
+        document.addEventListener('touchmove', function (event) {
+            if (!timer || !event.touches.length) {
+                return;
+            }
+            if (Math.abs(event.touches[0].clientX - startX) > 12
+                    || Math.abs(event.touches[0].clientY - startY) > 12) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        }, true);
+        document.addEventListener('touchend', function (event) {
+            var wasPending = !!timer;
+            clearTimeout(timer);
+            timer = null;
+            if (!wasPending) {
+                return;
+            }
+            var modal = event.target && event.target.closest
+                ? event.target.closest('.preview-modal') : null;
+            if (modal && !event.target.closest('.preview-toolbar')) {
+                modal.classList.remove('batared-toolbar-show');
+            }
+        }, true);
+    })();
+
     setInterval(function () {
         tick(false);
     }, 900);
