@@ -471,3 +471,48 @@ html.batared-scroll-header-hidden
 .xgplayer-bitrate.batared-menu-open .xgplayer-bitrate-list {
   display: block !important;
 }
+
+/* 2.1.11：打开帖子的入场动画。详情 DOM 是 SPA 点开时新插入的，
+   CSS animation 挂在容器上即可在每次打开时播放：淡入 + 上浮 + 微缩放；
+   遮罩同步淡入。首页卡片加按压反馈，点击不再是干巴巴的硬切。 */
+@keyframes batared-note-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes batared-mask-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+#noteContainer {
+  animation: batared-note-enter 0.26s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+.note-detail-mask {
+  animation: batared-mask-enter 0.26s ease-out both;
+}
+
+section.note-item {
+  transition: transform 0.15s ease-out;
+}
+
+section.note-item:active {
+  transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #noteContainer,
+  .note-detail-mask {
+    animation: none;
+  }
+  section.note-item {
+    transition: none;
+  }
+}
