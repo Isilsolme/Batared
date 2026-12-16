@@ -1269,6 +1269,67 @@
     /* 2.1.11：倍速/分辨率菜单点按开关，同样一次挂好 */
     installPlayerMenuTap();
 
+    /* 2.1.11：帖子入场动画触发。详情容器在首页 DOM 里可能预置存在，
+       CSS animation 直接挂容器会在首页加载时跟着闪；改由这里观察
+       .note-content 真正出现/可见时才加 class 播放，关掉后摘掉，
+       下次打开重新触发。 */
+    (function installNoteEnter() {
+        if (window.__bataredNoteEnterInstalled || !window.MutationObserver) {
+            return;
+        }
+        window.__bataredNoteEnterInstalled = true;
+        var open = false;
+        function check() {
+            var container = document.querySelector('#noteContainer');
+            var content = container
+                ? container.querySelector('.note-content') : null;
+            var visible = false;
+            if (content) {
+                var rect = content.getBoundingClientRect();
+                visible = rect.width > 0 && rect.height > 0;
+            }
+            if (visible && !open) {
+                open = true;
+                container.classList.remove('batared-note-enter');
+                /* 强制 reflow，让 animation 从头播 */
+                void container.offsetWidth;
+                container.classList.add('batared-note-enter');
+                qa('.note-detail-mask').forEach(function (mask) {
+                    mask.classList.add('batared-note-enter');
+                });
+            } else if (!visible && open) {
+                open = false;
+                if (container) {
+                    container.classList.remove('batared-note-enter');
+                }
+                qa('.note-detail-mask').forEach(function (mask) {
+                    mask.classList.remove('batared-note-enter');
+                });
+            }
+        }
+        var scheduled = false;
+        var observer = new MutationObserver(function () {
+            if (scheduled) {
+                return;
+            }
+            scheduled = true;
+            requestAnimationFrame(function () {
+                scheduled = false;
+                check();
+            });
+        });
+        function start() {
+            if (document.body) {
+                observer.observe(document.body,
+                        { childList: true, subtree: true });
+                check();
+            } else {
+                setTimeout(start, 200);
+            }
+        }
+        start();
+    })();
+
     setInterval(function () {
         tick(false);
     }, 900);

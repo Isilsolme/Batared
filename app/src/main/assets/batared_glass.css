@@ -491,11 +491,13 @@ html.batared-scroll-header-hidden
   to { opacity: 1; }
 }
 
-#noteContainer {
+/* 只在 boost.js 确认详情打开时加 class 才播，避免首页 DOM 里
+   预置的空容器在加载时跟着闪。 */
+#noteContainer.batared-note-enter {
   animation: batared-note-enter 0.26s cubic-bezier(0.22, 0.9, 0.3, 1) both;
 }
 
-.note-detail-mask {
+.note-detail-mask.batared-note-enter {
   animation: batared-mask-enter 0.26s ease-out both;
 }
 
@@ -508,8 +510,8 @@ section.note-item:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #noteContainer,
-  .note-detail-mask {
+  #noteContainer.batared-note-enter,
+  .note-detail-mask.batared-note-enter {
     animation: none;
   }
   section.note-item {
