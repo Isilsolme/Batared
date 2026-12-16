@@ -5309,6 +5309,25 @@
 /* 5119 */              MainActivity.this.runOnUiThread(MainActivity.this.new ShareRunnable(str, str2, str3));
                     }
 
+                    /* 2.1.11：看图半窗「复制链接」 */
+                    @JavascriptInterface
+                    public void copyText(final String text) {
+                        MainActivity.this.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                ClipboardManager clipboard = (ClipboardManager)
+                                        MainActivity.this.getSystemService(
+                                                Context.CLIPBOARD_SERVICE);
+                                if (clipboard != null && text != null) {
+                                    clipboard.setPrimaryClip(
+                                            ClipData.newPlainText("Batared", text));
+                                    Toast.makeText(MainActivity.this, "链接已复制",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            }
+                        });
+                    }
+
                     @JavascriptInterface
 /* 5123 */          public boolean beginBlobDownload(String str, String str2, long j) {
 /* 88 */                return MainActivity.this.beginBlobSession(str, str2, j);

@@ -1330,6 +1330,253 @@
         start();
     })();
 
+    /* 2.1.11：看图长按底部半窗。常态无工具栏（站点工具栏 CSS 隐藏），
+       长按图片弹出 App 式半窗：下载 / 复制链接 / 分享 / 放大 / 缩小 / 关闭。
+       下载与分享走原生桥，缩放复用站点工具栏按钮的 click。 */
+    (function installPreviewSheet() {
+        if (window.__bataredPreviewSheetInstalled) {
+            return;
+        }
+        window.__bataredPreviewSheetInstalled = true;
+
+        function currentImage() {
+            var img = document.querySelector('.preview-content img');
+            return img ? (img.currentSrc || img.src || '') : '';
+        }
+
+        function clickToolbarButton(kind) {
+            var size = document.querySelector('.preview-toolbar-size-num');
+            if (!size) {
+                return false;
+            }
+            var btn = kind === 'zoom-in'
+                ? size.nextElementSibling : size.previousElementSibling;
+            if (btn) {
+                btn.click();
+                return true;
+            }
+            return false;
+        }
+
+        function closeSheet() {
+            var node = document.querySelector('.batared-sheet-backdrop');
+            if (node) {
+                node.remove();
+            }
+        }
+
+        function showSheet(modal) {
+            closeSheet();
+            var b = bridge();
+            var actions = [
+                { icon: '\u2B07', label: '下载图片', run: function () {
+                    var src = currentImage();
+                    if (src && b && b.downloadMedia) {
+                        b.downloadMedia(src, 'Batared图片.jpg', 'image/jpeg');
+                    } else if (window.__bataredFloatingDownload) {
+                        window.__bataredFloatingDownload();
+                    }
+                } },
+                { icon: '\uD83D\uDD17', label: '复制链接', run: function () {
+                    if (b && b.copyText) {
+                        b.copyText(location.href);
+                    }
+                } },
+                { icon: '\u2197', label: '分享', run: function () {
+                    if (b && b.share) {
+                        b.share(document.title || '', '', location.href);
+                    }
+                } },
+                { icon: '\u2715', label: '关闭看图', run: function () {
+                    document.dispatchEvent(new KeyboardEvent('keydown',
+                            { key: 'Escape', bubbles: true }));
+                    var close = modal.querySelector(
+                            '[class*="close"], .preview-close');
+                    if (close) {
+                        close.click();
+                    }
+                } },
+                { icon: '\uFF0B', label: '放大', keep: true, run: function () {
+                    clickToolbarButton('zoom-in');
+                } },
+                { icon: '\uFF0D', label: '缩小', keep: true, run: function () {
+                    clickToolbarButton('zoom-out');
+                } }
+            ];
+            var backdrop = document.createElement('div');
+            backdrop.className = 'batared-sheet-backdrop';
+            var sheet = document.createElement('div');
+            sheet.className = 'batared-sheet';
+            var handle = document.createElement('div');
+            handle.className = 'batared-sheet-handle';
+            sheet.appendChild(handle);
+            var grid = document.createElement('div');
+            grid.className = 'batared-sheet-grid';
+            actions.forEach(function (action) {
+                var btn = document.createElement('button');
+                btn.className = 'batared-sheet-btn';
+                var icon = document.createElement('span');
+                icon.className = 'batared-sheet-icon';
+                icon.textContent = action.icon;
+                var label = document.createElement('span');
+                label.textContent = action.label;
+                btn.appendChild(icon);
+                btn.appendChild(label);
+                btn.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    event.preventDefault();
+                    if (!action.keep) {
+                        closeSheet();
+                    }
+                    try {
+                        action.run();
+                    } catch (e) {
+                        log('sheet action error ' + String(e && e.message || e));
+                    }
+                });
+                grid.appendChild(btn);
+            });
+            sheet.appendChild(grid);
+            backdrop.appendChild(sheet);
+            backdrop.addEventListener('click', function (event) {
+                event.stopPropagation();
+                if (event.target === backdrop) {
+                    closeSheet();
+                }
+            });
+            backdrop.addEventListener('touchend', function (event) {
+                event.stopPropagation();
+            }, true);
+            document.body.appendChild(backdrop);
+            log('preview sheet show');
+        }
+
+        /* 站点自己的长按菜单（下载/复制）不要，统一走半窗 */
+        document.addEventListener('contextmenu', function (event) {
+            if (event.target && event.target.closest
+                    && event.target.closest('.preview-modal')) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, true);
+
+        var timer = null;
+        var startX = 0;
+        var startY = 0;
+        document.addEventListener('touchstart', function (event) {
+            var modal = event.target && event.target.closest
+                ? event.target.closest('.preview-modal') : null;
+            if (!modal || event.touches.length !== 1
+                    || event.target.closest('.batared-sheet-backdrop')) {
+                return;
+            }
+            startX = event.touches[0].clientX;
+            startY = event.touches[0].clientY;
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                timer = null;
+                showSheet(modal);
+            }, 450);
+        }, true);
+        document.addEventListener('touchmove', function (event) {
+            if (!timer || !event.touches.length) {
+                return;
+            }
+            if (Math.abs(event.touches[0].clientX - startX) > 12
+                    || Math.abs(event.touches[0].clientY - startY) > 12) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        }, true);
+        document.addEventListener('touchend', function () {
+            clearTimeout(timer);
+            timer = null;
+        }, true);
+    })();
+
+    window.__bataredBoostTick = tick;
+    window.__bataredBoostApply = function (next) {
+        cfg = next || window.__bataredBoostConfig || {};
+        window.__bataredBoostConfig = cfg;
+        if (!cfg.filterOn) {
+            clearFilter();
+        }
+        if (!cfg.clean) {
+            var noises = qa('[data-batared-noise="1"]');
+            for (var i = 0; i < noises.length; i++) {
+                noises[i].removeAttribute('data-batared-noise');
+                noises[i].style.removeProperty('display');
+            }
+        }
+        tick(true);
+    };
+
+    /* 2.1.4：一次挂好，页面内跳转不用重挂 */
+    installVideoSeek();
+    /* 2.1.11：倍速/分辨率菜单点按开关，同样一次挂好 */
+    installPlayerMenuTap();
+
+    /* 2.1.11：帖子入场动画触发。详情容器在首页 DOM 里可能预置存在，
+       CSS animation 直接挂容器会在首页加载时跟着闪；改由这里观察
+       .note-content 真正出现/可见时才加 class 播放，关掉后摘掉，
+       下次打开重新触发。 */
+    (function installNoteEnter() {
+        if (window.__bataredNoteEnterInstalled || !window.MutationObserver) {
+            return;
+        }
+        window.__bataredNoteEnterInstalled = true;
+        var open = false;
+        function check() {
+            var container = document.querySelector('#noteContainer');
+            var content = container
+                ? container.querySelector('.note-content') : null;
+            var visible = false;
+            if (content) {
+                var rect = content.getBoundingClientRect();
+                visible = rect.width > 0 && rect.height > 0;
+            }
+            if (visible && !open) {
+                open = true;
+                container.classList.remove('batared-note-enter');
+                /* 强制 reflow，让 animation 从头播 */
+                void container.offsetWidth;
+                container.classList.add('batared-note-enter');
+                qa('.note-detail-mask').forEach(function (mask) {
+                    mask.classList.add('batared-note-enter');
+                });
+            } else if (!visible && open) {
+                open = false;
+                if (container) {
+                    container.classList.remove('batared-note-enter');
+                }
+                qa('.note-detail-mask').forEach(function (mask) {
+                    mask.classList.remove('batared-note-enter');
+                });
+            }
+        }
+        var scheduled = false;
+        var observer = new MutationObserver(function () {
+            if (scheduled) {
+                return;
+            }
+            scheduled = true;
+            requestAnimationFrame(function () {
+                scheduled = false;
+                check();
+            });
+        });
+        function start() {
+            if (document.body) {
+                observer.observe(document.body,
+                        { childList: true, subtree: true });
+                check();
+            } else {
+                setTimeout(start, 200);
+            }
+        }
+        start();
+    })();
+
     /* 2.1.11：看图工具栏长按显隐。工具栏默认隐藏（CSS），
        在图片上长按 400ms 显示，轻点图片隐藏；点工具栏本身不处理。 */
     (function installPreviewToolbar() {

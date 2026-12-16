@@ -522,9 +522,8 @@ section.note-item:active {
   }
 }
 
-/* 2.1.11：看图接近 App 体验：纯黑底（去掉灰色毛玻璃），
-   底部工具栏缩小到一屏内完整显示，默认隐藏、长按图片才出现
-   （显隐 class 由 batared_boost.js 长按切换）。 */
+/* 2.1.11：看图接近 App 体验：纯黑底，常态无工具栏，
+   长按弹出底部半窗（batared_boost.js 构建 .batared-sheet）。 */
 .preview-modal {
   background: #000 !important;
   -webkit-backdrop-filter: none !important;
@@ -532,39 +531,78 @@ section.note-item:active {
 }
 
 .preview-toolbar {
-  max-width: 96vw !important;
-  box-sizing: border-box !important;
-  padding: 6px 8px !important;
-  bottom: 16px !important;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease-out;
+  display: none !important;
 }
 
-.preview-modal.batared-toolbar-show .preview-toolbar {
-  opacity: 1;
-  pointer-events: auto;
+.batared-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
 }
 
-.preview-toolbar-btn {
-  width: 26px !important;
-  height: 26px !important;
-  font-size: 16px !important;
-  flex-shrink: 0;
+.batared-sheet {
+  width: 100%;
+  box-sizing: border-box;
+  background: #f7f7f8;
+  border-radius: 18px 18px 0 0;
+  padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
+  animation: batared-sheet-up 0.24s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  font-family: sans-serif;
 }
 
-.preview-toolbar-divider {
-  margin: 0 4px !important;
-  height: 26px !important;
+@keyframes batared-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }
 
-.preview-toolbar-pager-num {
-  padding: 0 4px !important;
-  font-size: 13px !important;
+.batared-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: #d4d4d8;
+  margin: 2px auto 14px;
 }
 
-.preview-toolbar-size-num {
-  width: 38px !important;
-  padding: 0 2px !important;
-  font-size: 13px !important;
+.batared-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.batared-sheet-btn {
+  background: #fff;
+  border: none;
+  border-radius: 14px;
+  padding: 14px 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #222;
+  font-size: 13px;
+}
+
+.batared-sheet-btn:active {
+  background: #ececf0;
+}
+
+.batared-sheet-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+html.batared-dark .batared-sheet {
+  background: #1c1e24;
+}
+
+html.batared-dark .batared-sheet-btn {
+  background: #262932;
+  color: #eee;
+}
+
+html.batared-dark .batared-sheet-btn:active {
+  background: #30343f;
 }
